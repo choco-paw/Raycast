@@ -1,6 +1,4 @@
-https://discord.gg/bRP2zETGTJ
-
-# DEVELOPMENT HAS BEEN STOPPED
+# The best Open-Sourced Script Hub
 
 loader:
 ```lua

@@ -3,13 +3,14 @@
    Rayblib
   
 --]]
-local GetService = game.GetService
-local Clone = game.Clone
-local Destroy = game.Destroy
---
+
 if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
+--
+local GetService = game.GetService
+local Clone = game.Clone
+local Destroy = game.Destroy
 --
 local Setup = {
 	Transparency = 0,

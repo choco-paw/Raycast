@@ -1,0 +1,2008 @@
+--[[
+   
+   Rayblib
+  
+--]]
+local GetService = game.GetService
+local Clone = game.Clone
+local Destroy = game.Destroy
+--
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+--
+local Setup = {
+	Transparency = 0,
+	ThemeMode = "Dark",
+	Size = nil,
+}
+--
+local Theme = {
+	Primary = Color3.fromRGB(30, 30, 30),
+	Secondary = Color3.fromRGB(35, 35, 35),
+	Component = Color3.fromRGB(40, 40, 40),
+	Interactables = Color3.fromRGB(45, 45, 45),
+	Tab = Color3.fromRGB(200, 200, 200),
+	Title = Color3.fromRGB(240, 240, 240),
+	Description = Color3.fromRGB(200, 200, 200),
+	Shadow = Color3.fromRGB(0, 0, 0),
+	Outline = Color3.fromRGB(40, 40, 40),
+	Icon = Color3.fromRGB(220, 220, 220),
+}
+--
+local ResizingType = nil
+local LocalPlayer = GetService(game, "Players").LocalPlayer
+--
+local Services = {
+	Insert = GetService(game, "InsertService"),
+	Tween = GetService(game, "TweenService"),
+	Run = GetService(game, "RunService"),
+	Input = GetService(game, "UserInputService"),
+	Context = GetService(game, "ContextActionService"),
+}
+--
+local Player = {
+	Mouse = LocalPlayer:GetMouse(),
+	GUI = LocalPlayer.PlayerGui,
+}
+--
+local function getAssetUri(id)
+	return "rbxassetid://" .. tostring(id)
+end
+--
+local Tween = function(Object, Speed, Properties, Info)
+	local Style = Info and Info.EasingStyle or Enum.EasingStyle.Sine
+	local Direction = Info and Info.EasingDirection or Enum.EasingDirection.Out
+	return Services.Tween:Create(Object, TweenInfo.new(Speed, Style, Direction), Properties):Play()
+end
+--
+local SetProperty = function(Object, Properties)
+	for k, v in next, Properties do
+		Object[k] = v
+	end
+	return Object
+end
+--
+local Multiply = function(Value, Amount)
+	return UDim2.new(
+		Value.X.Scale * Amount,
+		Value.X.Offset * Amount,
+		Value.Y.Scale * Amount,
+		Value.Y.Offset * Amount
+	)
+end
+--
+local ColorShift = function(Clr, Factor, Mode)
+	Mode = Mode or Setup.ThemeMode
+	if Mode == "Light" then
+		return Color3.fromRGB(
+			math.clamp((Clr.R * 255) - Factor, 0, 255),
+			math.clamp((Clr.G * 255) - Factor, 0, 255),
+			math.clamp((Clr.B * 255) - Factor, 0, 255)
+		)
+	else
+		return Color3.fromRGB(
+			math.clamp((Clr.R * 255) + Factor, 0, 255),
+			math.clamp((Clr.G * 255) + Factor, 0, 255),
+			math.clamp((Clr.B * 255) + Factor, 0, 255)
+		)
+	end
+end
+--
+local blockedKeys = {
+	[Enum.KeyCode.Return] = true,
+	[Enum.KeyCode.KeypadEnter] = true,
+	[Enum.KeyCode.Backspace] = true,
+	[Enum.KeyCode.Delete] = true,
+	[Enum.KeyCode.Escape] = true,
+	[Enum.KeyCode.Unknown] = true,
+--  [Enum.KeyCode.ShawdeGotunuSikim] = true,
+}
+
+--
+local HELLO_VIEW_W, HELLO_VIEW_H = 638, 200
+local HELLO_STROKE_WIDTH = 14.8883
+local HELLO_STEP = 4
+
+local HELLO_PATHS = {
+	{
+		d = "M8.69214 166.553C36.2393 151.239 61.3409 131.548 89.8191 98.0295C109.203 75.1488 119.625 49.0228 120.122 31.0026C120.37 17.6036 113.836 7.43883 101.759 7.43883C88.3598 7.43883 79.9231 17.6036 74.7122 40.9363C69.005 66.5793 64.7866 96.0036 54.1166 190.356",
+		duration = 0.8,
+		delay = 0,
+		opacityDuration = 0.4,
+	},
+	{
+		d = "M55.1624 181.135C60.6251 133.114 81.4118 98.0479 107.963 98.0479C123.844 98.0479 133.937 110.703 131.071 128.817C129.457 139.487 127.587 150.405 125.408 163.06C122.869 178.941 130.128 191.348 152.122 191.348C184.197 191.348 219.189 173.523 237.097 145.915C243.198 136.509 245.68 128.073 245.928 119.884C246.176 104.996 237.739 93.8296 222.851 93.8296C203.992 93.8296 189.6 115.17 189.6 142.465C189.6 171.745 205.481 192.341 239.208 192.341C285.066 192.341 335.86 137.292 359.199 75.8585C365.788 58.513 368.26 42.4065 368.26 31.1512C368.26 17.8057 364.042 7.55823 352.131 7.55823C340.469 7.55823 332.777 16.6141 325.829 30.9129C317.688 47.4967 311.667 71.4162 309.203 98.4549C303 166.301 316.896 191.348 349.936 191.348C390 191.348 434.542 135.534 457.286 75.6686C463.803 58.513 466.275 42.4065 466.275 31.1512C466.275 17.8057 462.057 7.55823 450.146 7.55823C438.484 7.55823 430.792 16.6141 423.844 30.9129C415.703 47.4967 409.682 71.4162 407.218 98.4549C401.015 166.301 414.911 191.348 444.416 191.348C473.874 191.348 489.877 165.67 499.471 138.402C508.955 111.447 520.618 94.8221 544.935 94.8221C565.035 94.8221 580.916 109.71 580.916 137.75C580.916 168.768 560.792 192.093 535.362 192.341C512.984 192.589 498.285 174.475 499.774 147.179C501.511 116.907 519.873 94.8221 543.943 94.8221C557.839 94.8221 569.51 100.999 578.682 107.725C603.549 125.866 622.709 114.656 630.047 96.7186",
+		duration = 2.8,
+		delay = 0.7,
+		opacityDuration = 0.7,
+	},
+}
+
+--
+local function cubicBezier(x1, y1, x2, y2)
+	local function sampleX(t)
+		local mt = 1 - t
+		return 3 * mt * mt * t * x1 + 3 * mt * t * t * x2 + t * t * t
+	end
+	local function sampleY(t)
+		local mt = 1 - t
+		return 3 * mt * mt * t * y1 + 3 * mt * t * t * y2 + t * t * t
+	end
+	return function(x)
+		if x <= 0 then return 0 end
+		if x >= 1 then return 1 end
+		local lo, hi, t = 0, 1, x
+		for _ = 1, 30 do
+			local sx = sampleX(t)
+			if math.abs(sx - x) < 1e-6 then break end
+			if sx < x then lo = t else hi = t end
+			t = (lo + hi) / 2
+		end
+		return sampleY(t)
+	end
+end
+
+local HelloEase = {
+	easeInOut = cubicBezier(0.42, 0, 0.58, 1),
+	easeOut = cubicBezier(0, 0, 0.58, 1),
+}
+
+local function flattenPath(d)
+	local pts = {}
+	local cx, cy = 0, 0
+
+	for cmd, args in string.gmatch(d, "([MC])([^MC]*)") do
+		local n = {}
+		for num in string.gmatch(args, "-?[%d%.]+") do
+			n[#n + 1] = tonumber(num)
+		end
+
+		if cmd == "M" then
+			cx, cy = n[1], n[2]
+			pts[#pts + 1] = Vector2.new(cx, cy)
+		else
+			for i = 1, #n, 6 do
+				local p0 = Vector2.new(cx, cy)
+				local p1 = Vector2.new(n[i], n[i + 1])
+				local p2 = Vector2.new(n[i + 2], n[i + 3])
+				local p3 = Vector2.new(n[i + 4], n[i + 5])
+
+				local approx = (p1 - p0).Magnitude + (p2 - p1).Magnitude + (p3 - p2).Magnitude
+				local steps = math.max(4, math.ceil(approx / HELLO_STEP))
+
+				for s = 1, steps do
+					local t = s / steps
+					local mt = 1 - t
+					pts[#pts + 1] = p0 * (mt * mt * mt)
+						+ p1 * (3 * mt * mt * t)
+						+ p2 * (3 * mt * t * t)
+						+ p3 * (t * t * t)
+				end
+				cx, cy = p3.X, p3.Y
+			end
+		end
+	end
+
+	return pts
+end
+
+--
+local function PlayHelloIntro(Parent, Cfg, onComplete)
+	Cfg = Cfg or {}
+	local speed = Cfg.Speed or 1.1
+	local strokeColor = Cfg.Color or Theme.Title
+	local hold = Cfg.Hold or 0.35
+
+	local cover = Instance.new("Frame")
+	cover.Name = "HelloIntro"
+	cover.Size = UDim2.fromScale(1, 1)
+	cover.BackgroundColor3 = Theme.Primary
+	cover.BorderSizePixel = 0
+	cover.ZIndex = 100
+	cover.Parent = Parent
+
+	local root = Instance.new("Frame")
+	root.Name = "Hello"
+	root.AnchorPoint = Vector2.new(0.5, 0.5)
+	root.Position = UDim2.fromScale(0.5, 0.5)
+	root.Size = UDim2.fromOffset(HELLO_VIEW_W, HELLO_VIEW_H)
+	root.BackgroundTransparency = 1
+	root.ZIndex = 101
+	root.Parent = cover
+
+	--
+	local uiScale = Instance.new("UIScale")
+	uiScale.Parent = root
+
+	local function fit()
+		local sz = Parent.AbsoluteSize
+		uiScale.Scale = math.max(0.05, math.min(1, sz.X * 0.62 / HELLO_VIEW_W, sz.Y * 0.4 / HELLO_VIEW_H))
+	end
+	fit()
+	local sizeConn = Parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+
+	local built = {}
+
+	for index, def in ipairs(HELLO_PATHS) do
+		local group = Instance.new("CanvasGroup")
+		group.Name = "Path" .. index
+		group.Size = UDim2.fromScale(1, 1)
+		group.BackgroundTransparency = 1
+		group.GroupTransparency = 1
+		group.ZIndex = 101
+		group.Parent = root
+
+		local pts = flattenPath(def.d)
+		local segs = {}
+		local total = 0
+
+		for i = 1, #pts - 1 do
+			local a, b = pts[i], pts[i + 1]
+			local delta = b - a
+			local len = delta.Magnitude
+
+			if len > 1e-4 then
+				local frame = Instance.new("Frame")
+				frame.AnchorPoint = Vector2.new(0.5, 0.5)
+				frame.BackgroundColor3 = strokeColor
+				frame.BorderSizePixel = 0
+				frame.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+				frame.ZIndex = 101
+				frame.Visible = false
+
+				local corner = Instance.new("UICorner")
+				corner.CornerRadius = UDim.new(0, HELLO_STROKE_WIDTH / 2)
+				corner.Parent = frame
+
+				frame.Parent = group
+
+				segs[#segs + 1] = {
+					frame = frame,
+					a = a,
+					delta = delta,
+					len = len,
+					startLen = total,
+					endLen = total + len,
+				}
+				total += len
+			end
+		end
+
+		built[#built + 1] = { def = def, group = group, segs = segs, total = total, nextIdx = 1 }
+	end
+
+	local function setSegment(s, frac)
+		local mid = s.a + s.delta * (frac / 2)
+		s.frame.Size = UDim2.fromOffset(s.len * frac + HELLO_STROKE_WIDTH, HELLO_STROKE_WIDTH)
+		s.frame.Position = UDim2.fromOffset(mid.X, mid.Y)
+	end
+
+	local function drawUpTo(p, drawn)
+		local segs = p.segs
+		local i = p.nextIdx
+
+		while i <= #segs and drawn >= segs[i].endLen do
+			setSegment(segs[i], 1)
+			segs[i].frame.Visible = true
+			i += 1
+		end
+		p.nextIdx = i
+
+		local s = segs[i]
+		if s and drawn > s.startLen then
+			setSegment(s, (drawn - s.startLen) / s.len)
+			s.frame.Visible = true
+		end
+	end
+
+	local totalTime = 0
+	for _, p in ipairs(built) do
+		totalTime = math.max(totalTime, (p.def.delay + p.def.duration) * speed)
+	end
+
+	local startTime = os.clock()
+	local conn
+	conn = Services.Run.RenderStepped:Connect(function()
+		local t = os.clock() - startTime
+
+		for _, p in ipairs(built) do
+			local delay = p.def.delay * speed
+			local duration = p.def.duration * speed
+
+			local progress = math.clamp((t - delay) / duration, 0, 1)
+			drawUpTo(p, HelloEase.easeInOut(progress) * p.total)
+
+			local o = math.clamp((t - delay) / p.def.opacityDuration, 0, 1)
+			p.group.GroupTransparency = 1 - HelloEase.easeOut(o)
+		end
+
+		if t >= totalTime then
+			conn:Disconnect()
+
+			task.spawn(function()
+				task.wait(hold)
+
+				--
+				local fadeInfo = { EasingDirection = Enum.EasingDirection.InOut }
+				for _, p in ipairs(built) do
+					Tween(p.group, 0.8, { GroupTransparency = 1 }, fadeInfo)
+				end
+				task.wait(0.9)
+				sizeConn:Disconnect()
+				root:Destroy()
+
+				task.wait(0.25)
+
+				Tween(cover, 0.6, { BackgroundTransparency = 1 }, fadeInfo)
+
+				if onComplete then
+					local ok, err = pcall(onComplete)
+					if not ok then
+						warn("[UI LIB]: Intro callback error: " .. tostring(err))
+					end
+				end
+
+				task.wait(0.7)
+				cover:Destroy()
+			end)
+		end
+	end)
+end
+
+--
+
+local GHOST_VIEW_W, GHOST_VIEW_H = 231, 289
+local GHOST_PATH = "M230.809 115.385V249.411C230.809 269.923 214.985 287.282 194.495 288.411C184.544 288.949 175.364 285.718 168.26 280C159.746 273.154 147.769 273.461 139.178 280.23C132.638 285.384 124.381 288.462 115.379 288.462C106.377 288.462 98.1451 285.384 91.6055 280.23C82.912 273.385 70.9353 273.385 62.2415 280.23C55.7532 285.334 47.598 288.411 38.7246 288.462C17.4132 288.615 0 270.667 0 249.359V115.385C0 51.6667 51.6756 0 115.404 0C179.134 0 230.809 51.6667 230.809 115.385Z"
+
+local GHOST_COLORS = {
+	Color3.fromRGB(255, 179, 217),
+	Color3.fromRGB(135, 206, 235),
+	Color3.fromRGB(74, 144, 226),
+	Color3.fromRGB(44, 62, 80),
+	Color3.fromRGB(26, 26, 46),
+}
+
+local GHOST_SPEED = 1
+local GHOST_DISTORTION = 0.8
+local GHOST_SWIRL = 0.1
+local GHOST_STOPS = 8
+local GHOST_EYE_RX, GHOST_EYE_RY = 20, 30
+
+--
+local function flattenShape(d)
+	local pts = {}
+	local cx, cy = 0, 0
+
+	for cmd, args in string.gmatch(d, "([MCVHLZ])([^MCVHLZ]*)") do
+		local n = {}
+		for num in string.gmatch(args, "-?[%d%.]+") do
+			n[#n + 1] = tonumber(num)
+		end
+
+		if cmd == "M" or cmd == "L" then
+			cx, cy = n[1], n[2]
+			pts[#pts + 1] = Vector2.new(cx, cy)
+		elseif cmd == "V" then
+			cy = n[1]
+			pts[#pts + 1] = Vector2.new(cx, cy)
+		elseif cmd == "H" then
+			cx = n[1]
+			pts[#pts + 1] = Vector2.new(cx, cy)
+		elseif cmd == "C" then
+			for i = 1, #n, 6 do
+				local p0 = Vector2.new(cx, cy)
+				local p1 = Vector2.new(n[i], n[i + 1])
+				local p2 = Vector2.new(n[i + 2], n[i + 3])
+				local p3 = Vector2.new(n[i + 4], n[i + 5])
+
+				local approx = (p1 - p0).Magnitude + (p2 - p1).Magnitude + (p3 - p2).Magnitude
+				local steps = math.max(8, math.ceil(approx / 2))
+
+				for s = 1, steps do
+					local t = s / steps
+					local mt = 1 - t
+					pts[#pts + 1] = p0 * (mt * mt * mt)
+						+ p1 * (3 * mt * mt * t)
+						+ p2 * (3 * mt * t * t)
+						+ p3 * (t * t * t)
+				end
+				cx, cy = p3.X, p3.Y
+			end
+		end
+		--
+	end
+
+	return pts
+end
+
+--
+local function scanRow(poly, y)
+	local xs = {}
+	local n = #poly
+
+	for i = 1, n do
+		local a = poly[i]
+		local b = poly[i % n + 1]
+		if (a.Y <= y and b.Y > y) or (b.Y <= y and a.Y > y) then
+			local t = (y - a.Y) / (b.Y - a.Y)
+			xs[#xs + 1] = a.X + t * (b.X - a.X)
+		end
+	end
+
+	table.sort(xs)
+
+	local spans = {}
+	for i = 1, #xs - 1, 2 do
+		spans[#spans + 1] = { xs[i], xs[i + 1] }
+	end
+	return spans
+end
+
+--
+local function smoothstep01(x)
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+local ghostPos = {}
+
+local function ghostSetupTime(t)
+	for i = 0, #GHOST_COLORS - 1 do
+		local a = i * 0.37
+		local b = 0.6 + ((i / 3) % 1) * 0.9
+		local c = 0.8 + (((i + 1) / 4) % 1)
+		ghostPos[i + 1] = Vector2.new(
+			0.5 + 0.5 * math.sin(t * b + a),
+			0.5 + 0.5 * math.cos(t * c + a * 1.5)
+		)
+	end
+end
+
+local function ghostColorAt(u, v, t)
+	local ux, uy = u, v
+
+	local radius = smoothstep01(math.sqrt((ux - 0.5) ^ 2 + (uy - 0.5) ^ 2))
+	local center = 1 - radius
+
+	for i = 1, 2 do
+		ux += GHOST_DISTORTION * center / i
+			* math.sin(t + i * 0.4 * smoothstep01(uy))
+			* math.cos(0.2 * t + i * 2.4 * smoothstep01(uy))
+		uy += GHOST_DISTORTION * center / i * math.cos(t + i * 2 * smoothstep01(ux))
+	end
+
+	local angle = -3 * GHOST_SWIRL * radius
+	local rx, ry = ux - 0.5, uy - 0.5
+	local c, s = math.cos(angle), math.sin(angle)
+	local px = c * rx - s * ry + 0.5
+	local py = s * rx + c * ry + 0.5
+
+	local r, g, b, total = 0, 0, 0, 0
+	for i = 1, #GHOST_COLORS do
+		local p = ghostPos[i]
+		local dist = math.sqrt((px - p.X) ^ 2 + (py - p.Y) ^ 2)
+		local w = 1 / (dist ^ 3.5 + 1e-3)
+		local col = GHOST_COLORS[i]
+		r += col.R * w
+		g += col.G * w
+		b += col.B * w
+		total += w
+	end
+
+	return Color3.new(r / total, g / total, b / total)
+end
+
+--
+local function CreateGhost(Parent, Cfg)
+	Cfg = Cfg or {}
+
+	local dispH = Cfg.Height or 46
+	local dispW = dispH * GHOST_VIEW_W / GHOST_VIEW_H
+	local scale = dispH / GHOST_VIEW_H
+	local u = dispW / 320
+	local pad = 32 * u
+	local holderW = dispW + 2 * pad
+	local holderH = dispH + 2 * pad
+	local baseX = (Cfg.Left or 14) - pad
+	local baseY = (Cfg.Top or 11) - pad
+	local z = Cfg.ZIndex or 7
+	local eyeColor = Cfg.EyeColor or Theme.Title
+
+	local GuiService = GetService(game, "GuiService")
+
+	--
+	local holder = Instance.new("Frame")
+	holder.Name = "Ghost"
+	holder.BackgroundTransparency = 1
+	holder.BorderSizePixel = 0
+	holder.Size = UDim2.fromOffset(holderW, holderH)
+	holder.Position = UDim2.fromOffset(baseX, baseY)
+	holder.ZIndex = z
+	holder.Parent = Parent
+
+	--
+	local body = Instance.new("Frame")
+	body.Name = "Body"
+	body.BackgroundTransparency = 1
+	body.BorderSizePixel = 0
+	body.Position = UDim2.fromScale(pad / holderW, pad / holderH)
+	body.Size = UDim2.fromScale(dispW / holderW, dispH / holderH)
+	body.ZIndex = z
+	body.Parent = holder
+
+	--
+	local poly = flattenShape(GHOST_PATH)
+	local rows = math.clamp(math.floor(dispH * 0.9), 24, 200)
+	local rowH = GHOST_VIEW_H / rows
+	local strips = {}
+
+	for r = 1, rows do
+		local y0 = (r - 1) * rowH
+		local ym = y0 + rowH / 2
+
+		for _, span in ipairs(scanRow(poly, ym)) do
+			local x0, x1 = span[1], span[2]
+			if x1 - x0 > 0.01 then
+				local f = Instance.new("Frame")
+				f.BackgroundColor3 = Color3.new(1, 1, 1)
+				f.BorderSizePixel = 0
+				f.Position = UDim2.fromScale(x0 / GHOST_VIEW_W, (y0 - rowH * 0.125) / GHOST_VIEW_H)
+				f.Size = UDim2.fromScale((x1 - x0) / GHOST_VIEW_W, rowH * 1.25 / GHOST_VIEW_H)
+				f.ZIndex = z
+
+				local g = Instance.new("UIGradient")
+				g.Parent = f
+				f.Parent = body
+
+				strips[#strips + 1] = { gradient = g, x0 = x0, x1 = x1, ym = ym }
+			end
+		end
+	end
+
+	--
+	local eyeRowsMax = math.clamp(math.ceil(2 * GHOST_EYE_RY * scale), 8, 80)
+	local eyeRows = { {}, {} }
+
+	for eye = 1, 2 do
+		for j = 1, eyeRowsMax do
+			local f = Instance.new("Frame")
+			f.BackgroundColor3 = eyeColor
+			f.BorderSizePixel = 0
+			f.ZIndex = z + 1
+			f.Visible = false
+			f.Parent = body
+			eyeRows[eye][j] = f
+		end
+	end
+
+	local function drawEye(rowsList, cx, cy, ry)
+		local used = math.clamp(math.floor(2 * ry * scale), 1, #rowsList)
+		local hRow = 2 * ry / used
+
+		for j = 1, #rowsList do
+			local f = rowsList[j]
+			if j <= used then
+				local ya = cy - ry + (j - 1) * hRow
+				local dy = ((ya + hRow / 2) - cy) / ry
+				local hw = GHOST_EYE_RX * math.sqrt(math.max(0, 1 - dy * dy))
+				f.Position = UDim2.fromScale((cx - hw) / GHOST_VIEW_W, (ya - hRow * 0.125) / GHOST_VIEW_H)
+				f.Size = UDim2.fromScale(2 * hw / GHOST_VIEW_W, hRow * 1.25 / GHOST_VIEW_H)
+				f.Visible = true
+			else
+				f.Visible = false
+			end
+		end
+	end
+
+	local function updateGradient()
+		local t = 0.5 * (os.clock() * GHOST_SPEED + 41.5)
+		ghostSetupTime(t)
+
+		for _, s in ipairs(strips) do
+			local kps = {}
+			for k = 0, GHOST_STOPS - 1 do
+				local tt = k / (GHOST_STOPS - 1)
+				local x = s.x0 + (s.x1 - s.x0) * tt
+				kps[#kps + 1] = ColorSequenceKeypoint.new(
+					tt,
+					ghostColorAt(x / GHOST_VIEW_W, s.ym / GHOST_VIEW_H, t)
+				)
+			end
+			s.gradient.Color = ColorSequence.new(kps)
+		end
+	end
+
+	--
+	updateGradient()
+
+	--
+	local startTime = os.clock()
+	local ox, oy, vx, vy = 0, 0, 0, 0
+	local targetX, targetY = 0, 0
+	local mouse = Vector2.new(0, 0)
+	local needInitial = true
+	local lastGradient = 0
+
+	local function retarget()
+		local pos = body.AbsolutePosition
+		local size = body.AbsoluteSize
+		local dx = (mouse.X - (pos.X + size.X / 2)) * 0.08
+		local dy = (mouse.Y - (pos.Y + size.Y / 2)) * 0.08
+		targetX = math.clamp(dx, -8, 8)
+		targetY = math.clamp(dy, -8, 8)
+	end
+
+	local inputConn = Services.Input.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement
+			or input.UserInputType == Enum.UserInputType.Touch then
+			local sg = holder:FindFirstAncestorOfClass("ScreenGui")
+			local inset = (sg and sg.IgnoreGuiInset) and GuiService:GetGuiInset() or Vector2.zero
+			mouse = Vector2.new(input.Position.X, input.Position.Y) + inset
+			if not needInitial then
+				retarget()
+			end
+		end
+	end)
+
+	local conn
+	conn = Services.Run.RenderStepped:Connect(function(dt)
+		if not holder.Parent then
+			conn:Disconnect()
+			inputConn:Disconnect()
+			return
+		end
+		if Cfg.IsActive and not Cfg.IsActive() then
+			return
+		end
+
+		dt = math.min(dt, 0.05)
+		local now = os.clock() - startTime
+
+		if needInitial then
+			needInitial = false
+			retarget()
+		end
+
+		--
+		local phase = (now % 2.8) / 2.8
+		local tri = phase < 0.5 and phase * 2 or (1 - phase) * 2
+		local e = HelloEase.easeInOut(tri)
+		holder.Position = UDim2.fromOffset(baseX, baseY - 8 * u * e)
+		holder.Size = UDim2.fromOffset(holderW, holderH * (1 + 0.08 * e))
+
+		--
+		local steps = math.max(1, math.ceil(dt / (1 / 240)))
+		local h = dt / steps
+		for _ = 1, steps do
+			vx += (-150 * (ox - targetX) - 15 * vx) * h
+			vy += (-150 * (oy - targetY) - 15 * vy) * h
+			ox += vx * h
+			oy += vy * h
+		end
+
+		--
+		local frac = (now % 3) / 3
+		local ry
+		if frac < 0.9 then
+			ry = GHOST_EYE_RY
+		elseif frac < 0.95 then
+			ry = GHOST_EYE_RY + (3 - GHOST_EYE_RY) * HelloEase.easeInOut((frac - 0.9) / 0.05)
+		else
+			ry = 3 + (GHOST_EYE_RY - 3) * HelloEase.easeInOut((frac - 0.95) / 0.05)
+		end
+
+		drawEye(eyeRows[1], 80 + ox, 120 + oy, ry)
+		drawEye(eyeRows[2], 150 + ox, 120 + oy, ry)
+
+		--
+		if now - lastGradient >= 1 / 30 then
+			lastGradient = now
+			updateGradient()
+		end
+	end)
+
+	local ghost = {}
+
+	function ghost:SetEyeColor(color)
+		eyeColor = color
+		for _, list in ipairs(eyeRows) do
+			for _, f in ipairs(list) do
+				f.BackgroundColor3 = color
+			end
+		end
+	end
+
+	function ghost:Destroy()
+		conn:Disconnect()
+		inputConn:Disconnect()
+		holder:Destroy()
+	end
+
+	return ghost
+end
+
+local function buildToggleButton(toggleCallback)
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "BrontToggle"
+	sg.ResetOnSpawn = false
+	sg.DisplayOrder = 999
+	sg.IgnoreGuiInset = true
+
+	xpcall(function()
+		sg.Parent = game.CoreGui
+	end, function()
+		sg.Parent = Player.GUI
+	end)
+
+	local btn = Instance.new("Frame")
+	btn.Name = "ToggleBtn"
+	btn.Size = UDim2.fromOffset(58, 58)
+	btn.Position = UDim2.fromOffset(8, 80)
+	btn.BackgroundColor3 = Theme.Primary
+	btn.BorderSizePixel = 0
+	btn.Parent = sg
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 12)
+	btnCorner.Parent = btn
+
+	local btnStroke = Instance.new("UIStroke")
+	btnStroke.Color = Theme.Outline
+	btnStroke.Thickness = 1.5
+	btnStroke.Parent = btn
+
+	local iconFrame = Instance.new("Frame")
+	iconFrame.Name = "IconFrame"
+	iconFrame.Size = UDim2.fromOffset(24, 18)
+	iconFrame.Position = UDim2.fromScale(0.5, 0.5)
+	iconFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	iconFrame.BackgroundTransparency = 1
+	iconFrame.Parent = btn
+
+	for i = 1, 3 do
+		local line = Instance.new("Frame")
+		line.Name = "Line" .. i
+		line.Size = UDim2.new(1, 0, 0, 2)
+		line.Position = UDim2.fromOffset(0, (i - 1) * 8)
+		line.BackgroundColor3 = Theme.Icon
+		line.BorderSizePixel = 0
+		line.Parent = iconFrame
+
+		local lc = Instance.new("UICorner")
+		lc.CornerRadius = UDim.new(1, 0)
+		lc.Parent = line
+	end
+
+	local btnDetect = Instance.new("TextButton")
+	btnDetect.Size = UDim2.fromScale(1, 1)
+	btnDetect.BackgroundTransparency = 1
+	btnDetect.Text = ""
+	btnDetect.ZIndex = 10
+	btnDetect.Parent = btn
+
+	btnDetect.MouseButton1Click:Connect(toggleCallback)
+
+	return sg, btn, btnStroke, iconFrame
+end
+
+--
+-- Yumuşatmalı (smooth) sürükleme
+local function setupDrag(Canvas, IsBlocked)
+	if not Canvas then return end
+
+	Canvas.AnchorPoint = Vector2.new(0.5, 0.5)
+
+	-- Ayarlar
+	local SMOOTHNESS = 9      -- Düşük = daha yavaş/ağır, yüksek = daha hızlı (6-14 arası dene)
+	local STOP_DISTANCE = 0.3 -- Bu mesafeden yakınsa animasyonu durdurur
+
+	local dragging = false
+	local dragOffset = Vector2.new(0, 0)
+	local pressToken = 0
+
+	local target = Vector2.new(Canvas.Position.X.Offset, Canvas.Position.Y.Offset)
+	local current = target
+	local moveConn = nil
+
+	local function startSmoothing()
+		if moveConn then return end
+
+		moveConn = Services.Run.RenderStepped:Connect(function(dt)
+			-- Kare hızından bağımsız, düzgün yumuşatma
+			local alpha = 1 - math.exp(-SMOOTHNESS * dt)
+			current = current:Lerp(target, alpha)
+
+			Canvas.Position = UDim2.fromOffset(current.X, current.Y)
+
+			-- Hedefe ulaşıldıysa ve sürükleme bittiyse döngüyü kapat
+			if not dragging and (target - current).Magnitude < STOP_DISTANCE then
+				Canvas.Position = UDim2.fromOffset(target.X, target.Y)
+				current = target
+				moveConn:Disconnect()
+				moveConn = nil
+			end
+		end)
+	end
+
+	Services.Context:BindAction(
+		"BrontCamSink",
+		function(_, _, _)
+			if dragging then
+				return Enum.ContextActionResult.Sink
+			end
+			return Enum.ContextActionResult.Pass
+		end,
+		false,
+		Enum.UserInputType.Touch
+	)
+
+	Canvas.InputBegan:Connect(function(Input)
+		if ResizingType then return end
+
+		if Input.UserInputType == Enum.UserInputType.MouseButton1 or
+			Input.UserInputType == Enum.UserInputType.Touch then
+
+			-- Pencere başka bir yolla taşındıysa konumu senkronla
+			current = Vector2.new(Canvas.Position.X.Offset, Canvas.Position.Y.Offset)
+			target = current
+
+			dragOffset = Vector2.new(
+				Input.Position.X - current.X,
+				Input.Position.Y - current.Y
+			)
+
+			pressToken += 1
+			local myToken = pressToken
+
+			if IsBlocked then
+				task.defer(function()
+					if myToken == pressToken and not IsBlocked() then
+						dragging = true
+						startSmoothing()
+					end
+				end)
+			else
+				dragging = true
+				startSmoothing()
+			end
+		end
+	end)
+
+	Services.Input.InputChanged:Connect(function(Input)
+		if not dragging then return end
+
+		if Input.UserInputType == Enum.UserInputType.MouseMovement or
+			Input.UserInputType == Enum.UserInputType.Touch then
+
+			target = Vector2.new(
+				Input.Position.X - dragOffset.X,
+				Input.Position.Y - dragOffset.Y
+			)
+		end
+	end)
+
+	Services.Input.InputEnded:Connect(function(Input)
+		if Input.UserInputType == Enum.UserInputType.MouseButton1 or
+			Input.UserInputType == Enum.UserInputType.Touch then
+			pressToken += 1
+			dragging = false
+			-- Bırakınca pencere hedefe doğru süzülerek yerleşir
+		end
+	end)
+end
+
+local ResizingDirs = {
+	TopLeft =     { X = -1, Y = -1 },
+	TopRight =    { X =  1, Y = -1 },
+	BottomLeft =  { X = -1, Y =  1 },
+	BottomRight = { X =  1, Y =  1 },
+}
+
+local function makeResizeable(Tab, Minimum, Maximum)
+	task.spawn(function()
+		local mouseStart, sizeStart = nil, nil
+
+		local resizeFrame = Tab:FindFirstChild("Resize")
+		if not resizeFrame then return end
+
+		for _, handle in next, resizeFrame:GetChildren() do
+			handle.InputBegan:Connect(function(Input)
+				if Input.UserInputType == Enum.UserInputType.MouseButton1 then
+					ResizingType = handle
+					mouseStart = Vector2.new(Player.Mouse.X, Player.Mouse.Y)
+					sizeStart = Tab.AbsoluteSize
+				end
+			end)
+			handle.InputEnded:Connect(function(Input)
+				if Input.UserInputType == Enum.UserInputType.MouseButton1 then
+					ResizingType = nil
+				end
+			end)
+		end
+
+		Player.Mouse.Move:Connect(function()
+			if not ResizingType or not mouseStart or not sizeStart then return end
+			if resizeFrame[ResizingType.Name] ~= ResizingType then return end
+
+			local dir = ResizingDirs[ResizingType.Name]
+			if not dir then return end
+
+			local cur = Vector2.new(Player.Mouse.X, Player.Mouse.Y)
+			local delta = cur - mouseStart
+
+			local newW = math.clamp(sizeStart.X + delta.X * dir.X, Minimum.X, Maximum.X)
+			local newH = math.clamp(sizeStart.Y + delta.Y * dir.Y, Minimum.Y, Maximum.Y)
+
+			Tab.Size = UDim2.new(0, newW, 0, newH)
+		end)
+	end)
+end
+
+local Screen
+if identifyexecutor then
+	Screen = Services.Insert:LoadLocalAsset("rbxassetid://18490507748")
+else
+	Screen = script.Parent
+end
+
+Screen.Main.Visible = false
+
+xpcall(function()
+	Screen.Parent = game.CoreGui
+end, function()
+	Screen.Parent = Player.GUI
+end)
+
+local Animations = {}
+local Components = Screen:FindFirstChild("Components")
+local Library = {}
+local StoredInfo = {
+	Sections = {},
+	Tabs = {},
+}
+
+function Animations:Open(Window, Transparency, UseCurrentSize)
+	local Original = (UseCurrentSize and Window.Size) or Setup.Size
+	local Multiplied = Multiply(Original, 0.8)
+	local Shadow = Window:FindFirstChildOfClass("UIStroke")
+
+	SetProperty(Window, {
+		Size = Multiplied,
+		GroupTransparency = 1,
+		Visible = true,
+	})
+
+	if Shadow then
+		Shadow.Transparency = 1
+		Tween(Shadow, 0.3, { Transparency = 0.5 })
+	end
+
+	Tween(Window, 0.3, {
+		Size = Original,
+		GroupTransparency = Transparency or 0,
+	})
+end
+
+function Animations:Close(Window)
+	local Original = Window.Size
+	local Multiplied = Multiply(Original, 0.8)
+	local Shadow = Window:FindFirstChildOfClass("UIStroke")
+
+	if Shadow then
+		Tween(Shadow, 0.3, { Transparency = 1 })
+	end
+
+	Tween(Window, 0.3, {
+		Size = Multiplied,
+		GroupTransparency = 1,
+	})
+
+	task.wait(0.3)
+	Window.Size = Original
+	Window.Visible = false
+end
+
+function Animations:Component(Component, Custom)
+	Component.InputBegan:Connect(function()
+		if Custom then
+			Tween(Component, 0.25, { Transparency = 0.85 })
+		else
+			Tween(Component, 0.25, { BackgroundColor3 = ColorShift(Theme.Component, 5) })
+		end
+	end)
+	Component.InputEnded:Connect(function()
+		if Custom then
+			Tween(Component, 0.25, { Transparency = 1 })
+		else
+			Tween(Component, 0.25, { BackgroundColor3 = Theme.Component })
+		end
+	end)
+end
+
+function Library:CreateWindow(Settings)
+	local scriptLogoId = tostring(Settings.Logo or "")
+	local scriptLogoUri = scriptLogoId ~= "" and getAssetUri(scriptLogoId) or ""
+
+	local Window = Clone(Screen:WaitForChild("Main"))
+	local Sidebar = Window:FindFirstChild("Sidebar")
+	local Holder = Window:FindFirstChild("Main")
+	local BG = Window:FindFirstChild("BackgroundShadow")
+
+	local Options = {}
+	local Examples = {}
+	local windowOpen = true
+	local fpsLoopRunning = false
+
+	--
+	local introEnabled = Settings.Intro ~= false
+	--
+	local lastScrollInput = 0
+
+	for _, desc in next, Window:GetDescendants() do
+		if desc.Name:find("Example") and not Examples[desc.Name] then
+			Examples[desc.Name] = desc
+		end
+	end
+
+	Setup.Transparency = Settings.Transparency or 0
+	Setup.Size = Settings.Size
+
+	--
+	if Sidebar then
+		Sidebar.ClipsDescendants = false
+
+		--
+		for _, child in ipairs(Sidebar:GetChildren()) do
+			if child:IsA("UIListLayout") or child.Name == "Top" then
+				child:Destroy()
+			end
+		end
+
+		--
+		local headerFrame = Instance.new("Frame")
+		headerFrame.Name = "Header"
+		headerFrame.Size = UDim2.new(1, 0, 0, 56)
+		headerFrame.Position = UDim2.fromOffset(0, 0)
+		headerFrame.BackgroundColor3 = Theme.Primary
+		headerFrame.BorderSizePixel = 0
+		headerFrame.ZIndex = 5
+		headerFrame.Parent = Sidebar
+
+		local headerDivider = Instance.new("Frame")
+		headerDivider.Name = "Divider"
+		headerDivider.Size = UDim2.new(1, 0, 0, 1)
+		headerDivider.Position = UDim2.new(0, 0, 1, -1)
+		headerDivider.BackgroundColor3 = Theme.Outline
+		headerDivider.BorderSizePixel = 0
+		headerDivider.ZIndex = 6
+		headerDivider.Parent = headerFrame
+
+		local logoLabel = Instance.new("ImageLabel")
+		logoLabel.Name = "ScriptLogo"
+		logoLabel.Size = UDim2.fromOffset(32, 32)
+		logoLabel.Position = UDim2.fromOffset(12, 12)
+		logoLabel.BackgroundTransparency = 1
+		logoLabel.Image = scriptLogoUri
+		logoLabel.ScaleType = Enum.ScaleType.Fit
+		logoLabel.ZIndex = 6
+		logoLabel.Parent = headerFrame
+
+		local nameLabel = Instance.new("TextLabel")
+		nameLabel.Name = "ScriptTitle"
+		nameLabel.Size = UDim2.new(1, -56, 1, 0)
+		nameLabel.Position = UDim2.fromOffset(50, 0)
+		nameLabel.BackgroundTransparency = 1
+		nameLabel.TextColor3 = Theme.Title
+		nameLabel.Font = Enum.Font.GothamBold
+		nameLabel.TextSize = 16
+		nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+		nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+		nameLabel.Text = Settings.Title or "Script"
+		nameLabel.ZIndex = 6
+		nameLabel.Parent = headerFrame
+
+		--
+		local tabContainer = Sidebar:FindFirstChild("Tab")
+		if tabContainer then
+			--
+			if not tabContainer:IsA("ScrollingFrame") then
+				local scroller = Instance.new("ScrollingFrame")
+				scroller.Name = tabContainer.Name
+				scroller.AnchorPoint = tabContainer.AnchorPoint
+				scroller.LayoutOrder = tabContainer.LayoutOrder
+				scroller.ZIndex = tabContainer.ZIndex
+				scroller.Parent = Sidebar
+
+				for _, child in ipairs(tabContainer:GetChildren()) do
+					child.Parent = scroller
+				end
+
+				tabContainer:Destroy()
+				tabContainer = scroller
+			end
+
+			tabContainer.Position = UDim2.new(0, 0, 0, 56)
+			tabContainer.Size = UDim2.new(1, 0, 1, -56 - 70)
+			tabContainer.BackgroundTransparency = 1
+			tabContainer.BorderSizePixel = 0
+
+			--
+			tabContainer.Active = true
+			tabContainer.ClipsDescendants = true
+			tabContainer.ScrollingEnabled = true
+			tabContainer.ScrollingDirection = Enum.ScrollingDirection.Y
+			tabContainer.AutomaticCanvasSize = Enum.AutomaticSize.Y
+			tabContainer.CanvasSize = UDim2.new(0, 0, 0, 0)
+			tabContainer.ScrollBarThickness = 3
+			tabContainer.VerticalScrollBarInset = Enum.ScrollBarInset.None
+
+			local tabPadding = tabContainer:FindFirstChildOfClass("UIPadding")
+			if tabPadding then
+				tabPadding.PaddingBottom = UDim.new(0, 8)
+			end
+
+			--
+			tabContainer.InputBegan:Connect(function(Input)
+				if Input.UserInputType == Enum.UserInputType.Touch
+					or Input.UserInputType == Enum.UserInputType.MouseButton1 then
+					lastScrollInput = os.clock()
+				end
+			end)
+
+			--
+			if not tabContainer:FindFirstChildOfClass("UIListLayout") then
+				local listLayout = Instance.new("UIListLayout")
+				listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+				listLayout.Padding = UDim.new(0, 2)
+				listLayout.Parent = tabContainer
+			end
+		end
+
+		--
+		local playerFrame = Instance.new("Frame")
+		playerFrame.Name = "PlayerInfo"
+		playerFrame.Size = UDim2.new(1, 0, 0, 70)
+		playerFrame.Position = UDim2.new(0, 0, 1, -70)
+		playerFrame.BackgroundColor3 = Theme.Primary
+		playerFrame.BorderSizePixel = 0
+		playerFrame.ZIndex = 5
+		playerFrame.Parent = Sidebar
+
+		local playerTopDivider = Instance.new("Frame")
+		playerTopDivider.Name = "TopDivider"
+		playerTopDivider.Size = UDim2.new(1, 0, 0, 1)
+		playerTopDivider.Position = UDim2.new(0, 0, 0, 0)
+		playerTopDivider.BackgroundColor3 = Theme.Outline
+		playerTopDivider.BorderSizePixel = 0
+		playerTopDivider.ZIndex = 6
+		playerTopDivider.Parent = playerFrame
+
+		--
+		Options._ghost = CreateGhost(playerFrame, {
+			Height = 46,
+			Left = 14,
+			Top = 11,
+			ZIndex = 7,
+			EyeColor = Theme.Title,
+			IsActive = function()
+				return Window.Visible and Sidebar.Visible
+			end,
+		})
+
+		Options._headerFrame = headerFrame
+		Options._headerDivider = headerDivider
+		Options._nameLabel = nameLabel
+		Options._logoLabel = logoLabel
+		Options._playerFrame = playerFrame
+		Options._playerTopDivider = playerTopDivider
+	end
+
+	local TabList = Sidebar and Sidebar:FindFirstChild("Tab")
+
+	--
+	local screenSize = workspace.CurrentCamera.ViewportSize
+	Window.Position = UDim2.fromOffset(screenSize.X / 2, screenSize.Y / 2)
+
+	setupDrag(Window, function()
+		return os.clock() - lastScrollInput < 0.1
+	end)
+	makeResizeable(Window, Vector2.new(411, 271), Vector2.new(9e9, 9e9))
+
+	local toggleGui, toggleBtn, toggleStroke, toggleIconFrame = buildToggleButton(function()
+		if windowOpen then
+			windowOpen = false
+			Animations:Close(Window)
+		else
+			windowOpen = true
+			Animations:Open(Window, Setup.Transparency)
+		end
+	end)
+
+	--
+	if introEnabled then
+		toggleGui.Enabled = false
+	end
+
+	Options._toggleGui = toggleGui
+	Options._toggleBtn = toggleBtn
+	Options._toggleStroke = toggleStroke
+	Options._toggleIconFrame = toggleIconFrame
+
+	local function updateToggleTheme()
+		if Options._toggleBtn then
+			Options._toggleBtn.BackgroundColor3 = Theme.Primary
+		end
+		if Options._toggleStroke then
+			Options._toggleStroke.Color = Theme.Outline
+		end
+		if Options._toggleIconFrame then
+			for _, line in next, Options._toggleIconFrame:GetChildren() do
+				if line:IsA("Frame") then
+					line.BackgroundColor3 = Theme.Icon
+				end
+			end
+		end
+	end
+
+	function Options:SetTab(Name)
+		if TabList then
+			for _, Button in next, TabList:GetChildren() do
+				if Button:IsA("TextButton") then
+					local openVal = Button:FindFirstChild("Value")
+					local Padding = Button:FindFirstChildOfClass("UIPadding")
+					local same = Button.Name == Name
+
+					if same and openVal and not openVal.Value then
+						if Padding then Tween(Padding, 0.25, { PaddingLeft = UDim.new(0, 25) }) end
+						Tween(Button, 0.25, { BackgroundTransparency = 0.9, Size = UDim2.new(1, -15, 0, 30) })
+						openVal.Value = true
+					elseif not same and openVal and openVal.Value then
+						if Padding then Tween(Padding, 0.25, { PaddingLeft = UDim.new(0, 20) }) end
+						Tween(Button, 0.25, { BackgroundTransparency = 1, Size = UDim2.new(1, -44, 0, 30) })
+						openVal.Value = false
+					end
+				end
+			end
+		end
+
+		if Holder then
+			for _, Main in next, Holder:GetChildren() do
+				if Main:IsA("CanvasGroup") then
+					local openVal = Main:FindFirstChild("Value")
+					local Scroll = Main:FindFirstChild("ScrollingFrame")
+					local same = Main.Name == Name
+
+					if same and openVal and not openVal.Value then
+						openVal.Value = true
+						Main.Visible = true
+						Tween(Main, 0.3, { GroupTransparency = 0 })
+						if Scroll and Scroll:FindFirstChild("UIPadding") then
+							Tween(Scroll.UIPadding, 0.3, { PaddingTop = UDim.new(0, 5) })
+						end
+					elseif not same and openVal and openVal.Value then
+						openVal.Value = false
+						Tween(Main, 0.15, { GroupTransparency = 1 })
+						if Scroll and Scroll:FindFirstChild("UIPadding") then
+							Tween(Scroll.UIPadding, 0.15, { PaddingTop = UDim.new(0, 15) })
+						end
+						task.delay(0.2, function()
+							Main.Visible = false
+						end)
+					end
+				end
+			end
+		end
+	end
+
+	function Options:AddTabSection(Cfg)
+		local Example = Examples["SectionExample"]
+		if not Example then return end
+		local Section = Clone(Example)
+		StoredInfo.Sections[Cfg.Name] = Cfg.Order
+		SetProperty(Section, {
+			Parent = Example.Parent,
+			Text = Cfg.Name,
+			Name = Cfg.Name,
+			LayoutOrder = Cfg.Order,
+			Visible = true,
+		})
+	end
+
+	function Options:AddTab(Cfg)
+		if StoredInfo.Tabs[Cfg.Title] then
+			error("[UI LIB]: Tab already exists: " .. Cfg.Title)
+		end
+
+		local Example = Examples["TabButtonExample"]
+		local MainExample = Examples["MainExample"]
+		if not Example or not MainExample then return end
+
+		local Section = StoredInfo.Sections[Cfg.Section]
+		local Main = Clone(MainExample)
+		local Tab = Clone(Example)
+
+		local ico = Tab:FindFirstChild("ICO")
+		if not Cfg.Icon then
+			if ico then ico:Destroy() end
+		else
+			if ico then ico.Image = getAssetUri(tostring(Cfg.Icon)) end
+		end
+
+		StoredInfo.Tabs[Cfg.Title] = { Tab }
+
+		local tl = Tab:FindFirstChild("TextLabel")
+		if tl then tl.Text = Cfg.Title end
+
+		SetProperty(Main, { Parent = MainExample.Parent, Name = Cfg.Title })
+		SetProperty(Tab, {
+			Parent = Example.Parent,
+			LayoutOrder = Section or (#StoredInfo.Sections + 1),
+			Name = Cfg.Title,
+			Visible = true,
+		})
+
+		Tab.MouseButton1Click:Connect(function()
+			Options:SetTab(Tab.Name)
+		end)
+
+		return Main.ScrollingFrame
+	end
+
+	function Options:Notify(Cfg)
+		local Notification = Clone(Components["Notification"])
+		local Labels = Notification:FindFirstChild("Labels")
+		local Title = Labels and Labels:FindFirstChild("Title")
+		local Description = Labels and Labels:FindFirstChild("Description")
+		local Timer = Notification:FindFirstChild("Timer")
+
+		if Title then Title.Text = Cfg.Title end
+		if Description then Description.Text = Cfg.Description end
+
+		local notifParent = Screen:FindFirstChild("Frame") or Screen
+		Notification.Parent = notifParent
+
+		task.spawn(function()
+			local Duration = Cfg.Duration or 2
+			Animations:Open(Notification, Setup.Transparency, true)
+			if Timer then Tween(Timer, Duration, { Size = UDim2.new(0, 0, 0, 4) }) end
+			task.wait(Duration)
+			Animations:Close(Notification)
+			task.wait(1)
+			Notification:Destroy()
+		end)
+	end
+
+	function Options:GetLabels(Component)
+		local Labels = Component:FindFirstChild("Labels")
+		if Labels then
+			return Labels:FindFirstChild("Title"), Labels:FindFirstChild("Description")
+		end
+		return nil, nil
+	end
+
+	function Options:AddSection(Cfg)
+		local Section = Clone(Components["Section"])
+		SetProperty(Section, {
+			Text = Cfg.Name,
+			Parent = Cfg.Tab,
+			Visible = true,
+		})
+	end
+
+	function Options:AddButton(Cfg)
+		local Button = Clone(Components["Button"])
+		local Title, Description = Options:GetLabels(Button)
+		Button.MouseButton1Click:Connect(Cfg.Callback)
+		Animations:Component(Button)
+		if Title then Title.Text = Cfg.Title end
+		if Description then Description.Text = Cfg.Description end
+		SetProperty(Button, { Name = Cfg.Title, Parent = Cfg.Tab, Visible = true })
+	end
+
+	function Options:AddInput(Cfg)
+		local Input = Clone(Components["Input"])
+		local Title, Description = Options:GetLabels(Input)
+		local TextBox = Input:FindFirstChild("Main") and Input.Main:FindFirstChild("Input")
+
+		if TextBox then
+			Input.MouseButton1Click:Connect(function() TextBox:CaptureFocus() end)
+			TextBox.FocusLost:Connect(function() Cfg.Callback(TextBox.Text) end)
+		end
+
+		Animations:Component(Input)
+		if Title then Title.Text = Cfg.Title end
+		if Description then Description.Text = Cfg.Description end
+		SetProperty(Input, { Name = Cfg.Title, Parent = Cfg.Tab, Visible = true })
+	end
+
+	function Options:AddToggle(Cfg)
+		local Toggle = Clone(Components["Toggle"])
+		local Title, Description = Options:GetLabels(Toggle)
+		local On = Toggle:FindFirstChild("Value")
+		local Main = Toggle:FindFirstChild("Main")
+		local Circle = Main and Main:FindFirstChild("Circle")
+
+		local function Set(Value)
+			if Main then
+				Tween(Main, 0.2, {
+					BackgroundColor3 = Value and Color3.fromRGB(153, 155, 255) or Theme.Interactables,
+				})
+			end
+			if Circle then
+				Tween(Circle, 0.2, {
+					BackgroundColor3 = Value and Color3.fromRGB(255, 255, 255) or Theme.Primary,
+					Position = Value and UDim2.new(1, -16, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
+				})
+			end
+			if On then On.Value = Value end
+		end
+
+		Toggle.MouseButton1Click:Connect(function()
+			local val = On and not On.Value or false
+			Set(val)
+			Cfg.Callback(val)
+		end)
+
+		Animations:Component(Toggle)
+		Set(Cfg.Default or false)
+		if Title then Title.Text = Cfg.Title end
+		if Description then Description.Text = Cfg.Description end
+		SetProperty(Toggle, { Name = Cfg.Title, Parent = Cfg.Tab, Visible = true })
+	end
+
+	function Options:AddKeybind(Cfg)
+		local Keybind = Clone(Components["Keybind"])
+		local Title, Description = Options:GetLabels(Keybind)
+		local Bind = Keybind:FindFirstChild("Main") and Keybind.Main:FindFirstChild("Options")
+
+		local MouseTypes = {
+			Enum.UserInputType.MouseButton1,
+			Enum.UserInputType.MouseButton2,
+			Enum.UserInputType.MouseButton3,
+		}
+
+		Keybind.MouseButton1Click:Connect(function()
+			if Bind then Bind.Text = "..." end
+			local finished = false
+			local conn
+			conn = Services.Input.InputBegan:Connect(function(Key, Focused)
+				if Focused or finished then return end
+				if Key.UserInputType == Enum.UserInputType.Keyboard and blockedKeys[Key.KeyCode] then return end
+
+				finished = true
+				conn:Disconnect()
+
+				if table.find(MouseTypes, Key.UserInputType) then
+					if Bind then Bind.Text = tostring(Key.UserInputType):gsub("Enum.UserInputType.MouseButton", "MB") end
+					Cfg.Callback(Key)
+				elseif Key.UserInputType == Enum.UserInputType.Keyboard then
+					if Bind then Bind.Text = tostring(Key.KeyCode):gsub("Enum.KeyCode.", "") end
+					Cfg.Callback(Key)
+				else
+					if Bind then Bind.Text = "None" end
+					finished = false
+				end
+			end)
+		end)
+
+		Animations:Component(Keybind)
+		if Title then Title.Text = Cfg.Title end
+		if Description then Description.Text = Cfg.Description end
+		SetProperty(Keybind, { Name = Cfg.Title, Parent = Cfg.Tab, Visible = true })
+	end
+
+	function Options:AddDropdown(Cfg)
+		local Dropdown = Clone(Components["Dropdown"])
+		local Title, Description = Options:GetLabels(Dropdown)
+		local Text = Dropdown:FindFirstChild("Main") and Dropdown.Main:FindFirstChild("Options")
+
+		Dropdown.MouseButton1Click:Connect(function()
+			local Example = Clone(Examples["DropdownExample"])
+			if not Example then return end
+
+			if BG then Tween(BG, 0.25, { BackgroundTransparency = 0.6 }) end
+			Example.Parent = Window
+			Animations:Open(Example, 0, true)
+
+			local topButtons = Example:FindFirstChild("Top") and Example.Top:FindFirstChild("Buttons")
+			if topButtons then
+				for _, Button in next, topButtons:GetChildren() do
+					if Button:IsA("TextButton") then
+						Animations:Component(Button, true)
+						Button.MouseButton1Click:Connect(function()
+							if BG then Tween(BG, 0.25, { BackgroundTransparency = 1 }) end
+							Animations:Close(Example)
+							task.wait(2)
+							Example:Destroy()
+						end)
+					end
+				end
+			end
+
+			local scrollFrame = Example:FindFirstChild("ScrollingFrame")
+
+			for Index, Option in next, Cfg.Options do
+				local Button = Clone(Examples["DropdownButtonExample"])
+				if not Button then continue end
+				local BTitle, BDesc = Options:GetLabels(Button)
+				local Selected = Button:FindFirstChild("Value")
+
+				Animations:Component(Button)
+				if BTitle then BTitle.Text = Index end
+				if BDesc then BDesc:Destroy() end
+				Button.Parent = scrollFrame
+				Button.Visible = true
+
+				Button.MouseButton1Click:Connect(function()
+					if Selected then
+						local newVal = not Selected.Value
+						if newVal then
+							Tween(Button, 0.25, { BackgroundColor3 = Theme.Interactables })
+							if Text then Text.Text = Index end
+							Cfg.Callback(Option)
+							if scrollFrame then
+								for _, other in next, scrollFrame:GetChildren() do
+									if other:IsA("TextButton") and other ~= Button then
+										other.BackgroundColor3 = Theme.Component
+									end
+								end
+							end
+						else
+							Tween(Button, 0.25, { BackgroundColor3 = Theme.Component })
+						end
+						Selected.Value = newVal
+					end
+					if BG then Tween(BG, 0.25, { BackgroundTransparency = 1 }) end
+					Animations:Close(Example)
+					task.wait(2)
+					Example:Destroy()
+				end)
+			end
+		end)
+
+		Animations:Component(Dropdown)
+		if Title then Title.Text = Cfg.Title end
+		if Description then Description.Text = Cfg.Description end
+		SetProperty(Dropdown, { Name = Cfg.Title, Parent = Cfg.Tab, Visible = true })
+	end
+
+	function Options:AddSlider(Cfg)
+		local Slider = Clone(Components["Slider"])
+		local Title, Description = Options:GetLabels(Slider)
+
+		local Main = Slider:FindFirstChild("Slider")
+		local Amount = Main and Main:FindFirstChild("Main") and Main.Main:FindFirstChild("Input")
+		local Slide = Main and Main:FindFirstChild("Slide")
+		local Fire = Slide and Slide:FindFirstChild("Fire")
+		local Fill = Slide and Slide:FindFirstChild("Highlight")
+
+		local Active = false
+		local Value = Cfg.Default or 0
+
+		local function SetNumber(n)
+			if Cfg.AllowDecimals then
+				local p = 10 ^ (Cfg.DecimalAmount or 2)
+				return math.floor(n * p + 0.5) / p
+			end
+			return math.round(n)
+		end
+
+		local function Update(Number)
+			if not Slide then return end
+			local scale
+			if Number then
+				Number = math.clamp(Number, 0, Cfg.MaxValue)
+				scale = Number / Cfg.MaxValue
+			else
+				local absSize = Slide.AbsoluteSize.X
+				if absSize <= 0 then return end
+				scale = math.clamp((Player.Mouse.X - Slide.AbsolutePosition.X) / absSize, 0, 1)
+			end
+			Value = SetNumber(Number or (scale * Cfg.MaxValue))
+			if Amount then Amount.Text = tostring(Value) end
+			if Fill then Fill.Size = UDim2.fromScale(scale, 1) end
+			Cfg.Callback(Value)
+		end
+
+		if Amount then
+			Amount.FocusLost:Connect(function()
+				Update(tonumber(Amount.Text) or 0)
+			end)
+		end
+
+		if Fire then
+			Fire.MouseButton1Down:Connect(function()
+				Active = true
+				task.spawn(function()
+					repeat task.wait()
+						Update()
+					until not Active
+				end)
+			end)
+		end
+
+		Services.Input.InputEnded:Connect(function(Input)
+			if Input.UserInputType == Enum.UserInputType.MouseButton1 or
+				Input.UserInputType == Enum.UserInputType.Touch then
+				Active = false
+			end
+		end)
+
+		if Fill then Fill.Size = UDim2.fromScale(0, 1) end
+		Animations:Component(Slider)
+		if Title then Title.Text = Cfg.Title end
+		if Description then Description.Text = Cfg.Description end
+		SetProperty(Slider, { Name = Cfg.Title, Parent = Cfg.Tab, Visible = true })
+	end
+
+	function Options:AddParagraph(Cfg)
+		local Paragraph = Clone(Components["Paragraph"])
+		local Title, Description = Options:GetLabels(Paragraph)
+		if Title then Title.Text = Cfg.Title end
+		if Description then Description.Text = Cfg.Description end
+		SetProperty(Paragraph, { Parent = Cfg.Tab, Visible = true })
+	end
+
+	local ThemeApply = {
+		Names = {
+			["Paragraph"] = function(e)
+				if e:IsA("TextButton") then e.BackgroundColor3 = ColorShift(Theme.Component, 5, "Dark") end
+			end,
+			["Title"] = function(e)
+				if e:IsA("TextLabel") then e.TextColor3 = Theme.Title end
+			end,
+			["Description"] = function(e)
+				if e:IsA("TextLabel") then e.TextColor3 = Theme.Description end
+			end,
+			["Section"] = function(e)
+				if e:IsA("TextLabel") then e.TextColor3 = Theme.Title end
+			end,
+			["Options"] = function(e)
+				if e:IsA("TextLabel") and e.Parent and e.Parent.Name == "Main" then
+					e.TextColor3 = Theme.Title
+				end
+			end,
+			["Notification"] = function(e)
+				if e:IsA("CanvasGroup") then
+					e.BackgroundColor3 = Theme.Primary
+					local s = e:FindFirstChildOfClass("UIStroke")
+					if s then s.Color = Theme.Outline end
+				end
+			end,
+			["TextLabel"] = function(e)
+				if e:IsA("TextLabel") and e.Parent and e.Parent:FindFirstChild("List") then
+					e.TextColor3 = Theme.Tab
+				end
+			end,
+			["Main"] = function(e)
+				if e:IsA("Frame") then
+					if e.Parent == Window then
+						e.BackgroundColor3 = Theme.Secondary
+					elseif e.Parent and e.Parent:FindFirstChild("Value") then
+						local tv = e.Parent.Value
+						local circle = e:FindFirstChild("Circle")
+						if tv and not tv.Value then
+							e.BackgroundColor3 = Theme.Interactables
+							if circle then circle.BackgroundColor3 = Theme.Primary end
+						end
+					else
+						e.BackgroundColor3 = Theme.Interactables
+					end
+				elseif e:FindFirstChild("Padding") then
+					e.TextColor3 = Theme.Title
+				end
+			end,
+			["Amount"] = function(e)
+				if e:IsA("Frame") then e.BackgroundColor3 = Theme.Interactables end
+			end,
+			["Slide"] = function(e)
+				if e:IsA("Frame") then e.BackgroundColor3 = Theme.Interactables end
+			end,
+			["Input"] = function(e)
+				if e:IsA("TextLabel") then
+					e.TextColor3 = Theme.Title
+				elseif e:FindFirstChild("Labels") then
+					e.BackgroundColor3 = Theme.Component
+				elseif e:IsA("TextBox") and e.Parent and e.Parent.Name == "Main" then
+					e.TextColor3 = Theme.Title
+				end
+			end,
+			["Outline"] = function(e)
+				if e:IsA("UIStroke") then e.Color = Theme.Outline end
+			end,
+			["DropdownExample"] = function(e)
+				e.BackgroundColor3 = Theme.Secondary
+			end,
+			["Underline"] = function(e)
+				if e:IsA("Frame") then e.BackgroundColor3 = Theme.Outline end
+			end,
+		},
+		Classes = {
+			["ImageLabel"] = function(e)
+				if e.Image ~= "rbxassetid://6644618143" then e.ImageColor3 = Theme.Icon end
+			end,
+			["TextLabel"] = function(e)
+				if e:FindFirstChild("Padding") then e.TextColor3 = Theme.Title end
+			end,
+			["TextButton"] = function(e)
+				if e:FindFirstChild("Labels") then e.BackgroundColor3 = Theme.Component end
+			end,
+			["ScrollingFrame"] = function(e)
+				e.ScrollBarImageColor3 = Theme.Component
+			end,
+		},
+	}
+
+	function Options:SetTheme(Info)
+		if Info then Theme = Info end
+
+		Setup.ThemeMode = "Dark"
+		if Theme.Primary then
+			local brightness = (Theme.Primary.R + Theme.Primary.G + Theme.Primary.B) / 3
+			if brightness > 0.7 then Setup.ThemeMode = "Light" end
+		end
+
+		Window.BackgroundColor3 = Theme.Primary
+		if Holder then Holder.BackgroundColor3 = Theme.Secondary end
+		local ws = Window:FindFirstChildOfClass("UIStroke")
+		if ws then ws.Color = Theme.Shadow end
+
+		if Options._headerFrame then Options._headerFrame.BackgroundColor3 = Theme.Primary end
+		if Options._headerDivider then Options._headerDivider.BackgroundColor3 = Theme.Outline end
+		if Options._nameLabel then Options._nameLabel.TextColor3 = Theme.Title end
+		if Options._logoLabel then Options._logoLabel.ImageColor3 = Theme.Icon end
+
+		if Options._playerFrame then Options._playerFrame.BackgroundColor3 = Theme.Primary end
+		if Options._playerTopDivider then Options._playerTopDivider.BackgroundColor3 = Theme.Outline end
+		if Options._ghost then Options._ghost:SetEyeColor(Theme.Title) end
+
+		updateToggleTheme()
+
+		for _, desc in next, Screen:GetDescendants() do
+			local fn = ThemeApply.Names[desc.Name]
+			local fc = ThemeApply.Classes[desc.ClassName]
+			if fn then fn(desc) elseif fc then fc(desc) end
+		end
+
+		--
+		if TabList and TabList:IsA("ScrollingFrame") then
+			TabList.ScrollBarImageColor3 = ColorShift(Theme.Component, 30)
+		end
+	end
+
+	function Options:SetSetting(Setting, Value)
+		if Setting == "Size" then
+			Window.Size = Value
+			Setup.Size = Value
+
+		elseif Setting == "Transparency" then
+			local clamped = math.clamp(Value, 0, 0.5)
+			Window.GroupTransparency = clamped
+			Setup.Transparency = clamped
+			for _, n in next, Screen:GetDescendants() do
+				if n:IsA("CanvasGroup") and n.Name == "Notification" then
+					n.GroupTransparency = clamped
+				end
+			end
+
+		elseif Setting == "Theme" and typeof(Value) == "table" then
+			Options:SetTheme(Value)
+
+		elseif Setting == "Keybind" then
+			local kc = (typeof(Value) == "EnumItem" and Value) or (Value and Value.KeyCode)
+			if kc and not blockedKeys[kc] then
+				Setup.Keybind = kc
+			end
+
+		elseif Setting == "Unload" then
+			xpcall(function() if Options._ghost then Options._ghost:Destroy() end end, function() end)
+			xpcall(function() Window:Destroy() end, function() end)
+			xpcall(function() if Options._toggleGui then Options._toggleGui:Destroy() end end, function() end)
+			xpcall(function() Screen:Destroy() end, function() end)
+
+		else
+			warn("[UI LIB]: Unknown setting: " .. tostring(Setting))
+		end
+	end
+
+	local internalThemes = {
+		["Dark"] = {
+			Primary = Color3.fromRGB(30, 30, 30),
+			Secondary = Color3.fromRGB(35, 35, 35),
+			Component = Color3.fromRGB(40, 40, 40),
+			Interactables = Color3.fromRGB(45, 45, 45),
+			Tab = Color3.fromRGB(200, 200, 200),
+			Title = Color3.fromRGB(240, 240, 240),
+			Description = Color3.fromRGB(200, 200, 200),
+			Shadow = Color3.fromRGB(0, 0, 0),
+			Outline = Color3.fromRGB(40, 40, 40),
+			Icon = Color3.fromRGB(220, 220, 220),
+		},
+		["ExtraDark"] = {
+			Primary = Color3.fromRGB(15, 15, 15),
+			Secondary = Color3.fromRGB(20, 20, 20),
+			Component = Color3.fromRGB(25, 25, 25),
+			Interactables = Color3.fromRGB(30, 30, 30),
+			Tab = Color3.fromRGB(200, 200, 200),
+			Title = Color3.fromRGB(240, 240, 240),
+			Description = Color3.fromRGB(200, 200, 200),
+			Shadow = Color3.fromRGB(0, 0, 0),
+			Outline = Color3.fromRGB(35, 35, 35),
+			Icon = Color3.fromRGB(220, 220, 220),
+		},
+		["Extra Dark"] = {
+			Primary = Color3.fromRGB(15, 15, 15),
+			Secondary = Color3.fromRGB(20, 20, 20),
+			Component = Color3.fromRGB(25, 25, 25),
+			Interactables = Color3.fromRGB(30, 30, 30),
+			Tab = Color3.fromRGB(200, 200, 200),
+			Title = Color3.fromRGB(240, 240, 240),
+			Description = Color3.fromRGB(200, 200, 200),
+			Shadow = Color3.fromRGB(0, 0, 0),
+			Outline = Color3.fromRGB(35, 35, 35),
+			Icon = Color3.fromRGB(220, 220, 220),
+		},
+		["Light"] = {
+			Primary = Color3.fromRGB(232, 232, 232),
+			Secondary = Color3.fromRGB(255, 255, 255),
+			Component = Color3.fromRGB(245, 245, 245),
+			Interactables = Color3.fromRGB(235, 235, 235),
+			Tab = Color3.fromRGB(50, 50, 50),
+			Title = Color3.fromRGB(0, 0, 0),
+			Description = Color3.fromRGB(100, 100, 100),
+			Shadow = Color3.fromRGB(200, 200, 200),
+			Outline = Color3.fromRGB(210, 210, 210),
+			Icon = Color3.fromRGB(80, 80, 80),
+		},
+	}
+
+	task.defer(function()
+		local maxOrder = 0
+		for _, v in next, StoredInfo.Sections do
+			if v > maxOrder then maxOrder = v end
+		end
+
+		Options:AddTabSection({ Name = "Settings", Order = maxOrder + 1 })
+
+		local settingsTab = Options:AddTab({
+			Title = "Settings",
+			Section = "Settings",
+			Icon = "11293977610",
+		})
+
+		Options:AddDropdown({
+			Title = "Set Theme",
+			Description = "Change the UI theme",
+			Tab = settingsTab,
+			Options = {
+				["Dark Mode"] = "Dark",
+				["Extra Dark Mode"] = "ExtraDark",
+				["Light Mode"] = "Light",
+			},
+			Callback = function(themeKey)
+				local t = internalThemes[themeKey]
+				if t then
+					Options:SetTheme(t)
+				end
+			end,
+		})
+
+		Options:AddSlider({
+			Title = "UI Transparency",
+			Description = "Adjust UI transparency (0 - 0.50)",
+			Tab = settingsTab,
+			AllowDecimals = true,
+			DecimalAmount = 2,
+			MaxValue = 0.5,
+			Default = 0,
+			Callback = function(Amount)
+				Options:SetSetting("Transparency", Amount)
+			end,
+		})
+
+		Options:AddToggle({
+			Title = "Unlock FPS",
+			Description = "Remove the FPS cap",
+			Default = true,
+			Tab = settingsTab,
+			Callback = function(Boolean)
+				if Boolean and not fpsLoopRunning then
+					fpsLoopRunning = true
+					local fn = setfpscap or set_fps_cap or setfpsmax or set_fps_max
+					if fn then
+						pcall(fn, 1000)
+						task.spawn(function()
+							while fpsLoopRunning do
+								task.wait(2)
+								pcall(fn, 1000)
+							end
+						end)
+					end
+				elseif not Boolean then
+					fpsLoopRunning = false
+				end
+			end,
+		})
+
+		Options:AddButton({
+			Title = "Unload Script",
+			Description = "Remove the UI and unload the script",
+			Tab = settingsTab,
+			Callback = function()
+				Options:SetSetting("Unload", true)
+			end,
+		})
+
+		local fn = setfpscap or set_fps_cap or setfpsmax or set_fps_max
+		if fn then
+			fpsLoopRunning = true
+			pcall(fn, 1000)
+			task.spawn(function()
+				while fpsLoopRunning do
+					task.wait(2)
+					pcall(fn, 1000)
+				end
+			end)
+		end
+
+		if Settings.Theme then
+			if type(Settings.Theme) == "string" then
+				local t = internalThemes[Settings.Theme]
+				if t then
+					Options:SetTheme(t)
+				end
+			elseif type(Settings.Theme) == "table" then
+				Options:SetTheme(Settings.Theme)
+			end
+		end
+	end)
+
+	--
+	SetProperty(Window, { Size = Settings.Size, Visible = false, Parent = Screen })
+
+	local function setContentVisible(state)
+		if Sidebar then Sidebar.Visible = state end
+		if Holder then Holder.Visible = state end
+	end
+
+	local function openUI()
+		Options:SetTheme(Theme)
+		toggleGui.Enabled = true
+		Animations:Open(Window, Setup.Transparency)
+	end
+
+	if introEnabled then
+		--
+		setContentVisible(false)
+
+		task.defer(function()
+			Options:SetTheme(Theme)
+			Animations:Open(Window, Setup.Transparency)
+			task.wait(0.4)
+
+			local function reveal()
+				setContentVisible(true)
+				toggleGui.Enabled = true
+			end
+
+			local ok, err = pcall(PlayHelloIntro, Window, {
+				Speed = Settings.IntroSpeed,
+				Color = Settings.IntroColor,
+			}, reveal)
+
+			if not ok then
+				warn("[UI LIB]: Intro failed: " .. tostring(err))
+				local leftover = Window:FindFirstChild("HelloIntro")
+				if leftover then leftover:Destroy() end
+				reveal()
+			end
+		end)
+	else
+		task.defer(openUI)
+	end
+
+	return Options
+end
+
+return Library
